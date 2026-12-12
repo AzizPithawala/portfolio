@@ -1,63 +1,142 @@
-import React from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 
 const Skills = ({ portfolioData }) => {
+    const sectionRef = useRef(null);
+    const [inView, setInView] = useState(false);
+
+    const observerCallback = useCallback((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) setInView(true);
+        });
+    }, []);
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(observerCallback, { threshold: 0.15 });
+        const current = sectionRef.current;
+        if (current) observer.observe(current);
+        return () => { if (current) observer.unobserve(current); };
+    }, [observerCallback]);
+
+    const categories = {
+        Frontend: portfolioData.skills.primary.filter(s => s.category === 'frontend')
+            .concat(portfolioData.skills.secondary.filter(s => s.category === 'frontend')),
+        Backend: portfolioData.skills.primary.filter(s => s.category === 'backend')
+            .concat(portfolioData.skills.secondary.filter(s => s.category === 'backend')),
+        Database: portfolioData.skills.secondary.filter(s => s.category === 'database'),
+        DevOps: portfolioData.skills.secondary.filter(s => s.category === 'devops'),
+    };
+
     return (
-        <section id="skills" className="relative py-24 px-6 bg-black/20">
-            <div className="max-w-6xl mx-auto">
-                <h2 className="text-5xl font-bold mb-16 text-center bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                    Skills & Technologies
-                </h2>
+        <section id="skills" ref={sectionRef} style={{ padding: '120px 0' }}>
+            <div className="section">
+                {/* Section label */}
+                <div className={`reveal ${inView ? 'visible' : ''}`} style={{ marginBottom: '64px' }}>
+                    <span style={{
+                        fontSize: '0.7rem',
+                        color: 'var(--accent)',
+                        letterSpacing: '0.2em',
+                        textTransform: 'uppercase',
+                        fontFamily: "'DM Sans', sans-serif",
+                    }}>02 — Skills</span>
+                    <h2 style={{
+                        fontFamily: "'Bebas Neue', sans-serif",
+                        fontSize: 'clamp(2.5rem, 5vw, 4rem)',
+                        color: 'var(--text)',
+                        marginTop: '12px',
+                    }}>
+                        TECHNOLOGIES & TOOLS
+                    </h2>
+                </div>
 
-                <div className="space-y-12">
-                    <div>
-                        <h3 className="text-2xl font-semibold mb-6 text-purple-300">Core Technologies</h3>
-                        <div className="grid md:grid-cols-2 gap-4">
-                            {portfolioData.skills.primary.map((skill, idx) => (
-                                <div key={idx} className="backdrop-blur-xl bg-white/5 rounded-xl p-6 border border-white/10 hover:bg-white/10 transition-all">
-                                    <div className="flex justify-between mb-2">
-                                        <span className="font-semibold text-white">{skill.name}</span>
-                                        <span className="text-purple-400">{skill.level}%</span>
-                                    </div>
-                                    <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden">
-                                        <div
-                                            className="h-full bg-gradient-to-r from-purple-500 to-blue-500 rounded-full transition-all duration-1000 ease-out"
-                                            style={{ width: `${skill.level}%` }}
-                                        ></div>
-                                    </div>
-                                </div>
-                            ))}
+                {/* Category groups */}
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                    gap: '48px',
+                    marginBottom: '48px',
+                }}>
+                    {Object.entries(categories).map(([category, skills], catIdx) => (
+                        <div key={category} className={`reveal ${inView ? 'visible' : ''}`}
+                            style={{ transitionDelay: `${catIdx * 0.1}s` }}>
+                            <h3 style={{
+                                fontFamily: "'Bebas Neue', sans-serif",
+                                fontSize: '1.3rem',
+                                color: 'var(--accent)',
+                                marginBottom: '20px',
+                                letterSpacing: '0.1em',
+                            }}>{category}</h3>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                                {skills.map((skill, idx) => (
+                                    <span
+                                        key={skill.name}
+                                        className={`skill-tag ${inView ? 'visible' : ''}`}
+                                        style={{
+                                            animationDelay: `${catIdx * 0.15 + idx * 0.08}s`,
+                                            padding: '10px 20px',
+                                            background: 'var(--bg-card)',
+                                            border: '1px solid var(--border)',
+                                            color: 'var(--text)',
+                                            fontSize: '0.85rem',
+                                            fontFamily: "'DM Sans', sans-serif",
+                                            transition: 'border-color 0.3s, color 0.3s, background 0.3s',
+                                            cursor: 'none',
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.target.style.borderColor = 'var(--accent)';
+                                            e.target.style.color = 'var(--accent)';
+                                            e.target.style.background = 'var(--accent-dim)';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.target.style.borderColor = 'var(--border)';
+                                            e.target.style.color = 'var(--text)';
+                                            e.target.style.background = 'var(--bg-card)';
+                                        }}
+                                    >
+                                        {skill.name}
+                                    </span>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    ))}
+                </div>
 
-                    <div>
-                        <h3 className="text-2xl font-semibold mb-6 text-blue-300">Secondary Skills</h3>
-                        <div className="grid md:grid-cols-2 gap-4">
-                            {portfolioData.skills.secondary.map((skill, idx) => (
-                                <div key={idx} className="backdrop-blur-xl bg-white/5 rounded-xl p-6 border border-white/10 hover:bg-white/10 transition-all">
-                                    <div className="flex justify-between mb-2">
-                                        <span className="font-semibold text-white">{skill.name}</span>
-                                        <span className="text-blue-400">{skill.level}%</span>
-                                    </div>
-                                    <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden">
-                                        <div
-                                            className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full transition-all duration-1000 ease-out"
-                                            style={{ width: `${skill.level}%` }}
-                                        ></div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div>
-                        <h3 className="text-2xl font-semibold mb-6 text-slate-300">Additional Technologies</h3>
-                        <div className="flex flex-wrap gap-3">
-                            {portfolioData.skills.additional.map((skill, idx) => (
-                                <span key={idx} className="px-4 py-2 bg-white/5 rounded-lg border border-white/10 text-slate-300 hover:bg-white/10 hover:border-purple-500/30 transition-all">
-                                    {skill}
-                                </span>
-                            ))}
-                        </div>
+                {/* Additional */}
+                <div className={`reveal ${inView ? 'visible' : ''}`} style={{ transitionDelay: '0.4s' }}>
+                    <h3 style={{
+                        fontFamily: "'Bebas Neue', sans-serif",
+                        fontSize: '1.3rem',
+                        color: 'var(--text-dim)',
+                        marginBottom: '20px',
+                        letterSpacing: '0.1em',
+                    }}>ADDITIONAL</h3>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                        {portfolioData.skills.additional.map((skill, idx) => (
+                            <span
+                                key={skill}
+                                className={`skill-tag ${inView ? 'visible' : ''}`}
+                                style={{
+                                    animationDelay: `${0.5 + idx * 0.05}s`,
+                                    padding: '8px 16px',
+                                    background: 'transparent',
+                                    border: '1px solid var(--text-dim)',
+                                    color: 'var(--text-dim)',
+                                    fontSize: '0.78rem',
+                                    fontFamily: "'DM Sans', sans-serif",
+                                    transition: 'border-color 0.3s, color 0.3s',
+                                    cursor: 'none',
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.target.style.borderColor = 'var(--accent)';
+                                    e.target.style.color = 'var(--accent)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.target.style.borderColor = 'var(--text-dim)';
+                                    e.target.style.color = 'var(--text-dim)';
+                                }}
+                            >
+                                {skill}
+                            </span>
+                        ))}
                     </div>
                 </div>
             </div>
