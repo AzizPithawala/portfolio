@@ -1,12 +1,22 @@
-import React, { useState } from 'react';
-import { Github, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 
 const Projects = ({ portfolioData }) => {
     const [activeFilter, setActiveFilter] = useState('all');
+    const sectionRef = useRef(null);
+    const [inView, setInView] = useState(false);
 
-    const filterProjects = (category) => {
-        setActiveFilter(category);
-    };
+    const observerCallback = useCallback((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) setInView(true);
+        });
+    }, []);
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(observerCallback, { threshold: 0.1 });
+        const current = sectionRef.current;
+        if (current) observer.observe(current);
+        return () => { if (current) observer.unobserve(current); };
+    }, [observerCallback]);
 
     const filteredProjects = activeFilter === 'all'
         ? portfolioData.projects
@@ -14,108 +24,258 @@ const Projects = ({ portfolioData }) => {
 
     const projectCategories = ['all', ...new Set(portfolioData.projects.map(p => p.category))];
 
-    return (
-        <section id="projects" className="relative py-24 px-6 bg-black/20">
-            <div className="max-w-7xl mx-auto">
-                <h2 className="text-5xl font-bold mb-8 text-center bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                    Featured Projects
-                </h2>
+    // 3D tilt handler
+    const handleTilt = (e, cardEl) => {
+        if (!cardEl) return;
+        const rect = cardEl.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = ((y - centerY) / centerY) * -8;
+        const rotateY = ((x - centerX) / centerX) * 8;
+        cardEl.querySelector('.tilt-card-inner').style.transform =
+            `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    };
 
-                <p className="text-center text-slate-300 mb-12 max-w-2xl mx-auto">
-                    A showcase of my work spanning full-stack development, AI integration, mobile apps, and DevOps automation
-                </p>
+    const handleTiltReset = (cardEl) => {
+        if (!cardEl) return;
+        cardEl.querySelector('.tilt-card-inner').style.transform =
+            'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+    };
+
+    return (
+        <section id="projects" ref={sectionRef} style={{
+            padding: '120px 0',
+            borderTop: '1px solid var(--border)',
+        }}>
+            <div className="section">
+                {/* Section label */}
+                <div className={`reveal ${inView ? 'visible' : ''}`} style={{ marginBottom: '48px' }}>
+                    <span style={{
+                        fontSize: '0.7rem',
+                        color: 'var(--accent)',
+                        letterSpacing: '0.2em',
+                        textTransform: 'uppercase',
+                        fontFamily: "'DM Sans', sans-serif",
+                    }}>03 — Work</span>
+                    <h2 style={{
+                        fontFamily: "'Bebas Neue', sans-serif",
+                        fontSize: 'clamp(2.5rem, 5vw, 4rem)',
+                        color: 'var(--text)',
+                        marginTop: '12px',
+                    }}>
+                        FEATURED PROJECTS
+                    </h2>
+                </div>
 
                 {/* Filter */}
-                <div className="flex flex-wrap justify-center gap-3 mb-12">
+                <div className={`reveal ${inView ? 'visible' : ''}`} style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    marginBottom: '48px',
+                    transitionDelay: '0.1s',
+                }}>
                     {projectCategories.map((category) => (
                         <button
                             key={category}
-                            onClick={() => filterProjects(category)}
-                            className={`px-6 py-2 rounded-lg font-medium transition-all ${activeFilter === category
-                                    ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
-                                    : 'bg-white/5 border border-white/10 hover:bg-white/10'
-                                }`}
+                            onClick={() => setActiveFilter(category)}
+                            style={{
+                                padding: '8px 20px',
+                                background: activeFilter === category ? 'var(--accent)' : 'transparent',
+                                color: activeFilter === category ? 'var(--bg)' : 'var(--text-muted)',
+                                border: activeFilter === category ? '1px solid var(--accent)' : '1px solid var(--text-dim)',
+                                fontFamily: "'DM Sans', sans-serif",
+                                fontSize: '0.8rem',
+                                letterSpacing: '0.1em',
+                                textTransform: 'uppercase',
+                                cursor: 'none',
+                                transition: 'all 0.3s',
+                            }}
                         >
-                            {category.charAt(0).toUpperCase() + category.slice(1)}
+                            {category}
                         </button>
                     ))}
                 </div>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* Project Grid */}
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+                    gap: '24px',
+                }}>
                     {filteredProjects.map((project, idx) => (
-                        <div key={idx} className={`group backdrop-blur-xl bg-white/5 rounded-2xl p-6 border border-white/10 hover:bg-white/10 hover:border-purple-500/50 transition-all duration-300 ${project.featured ? 'md:col-span-2 lg:col-span-1' : ''}`}>
-                            <div className="flex justify-between items-start mb-4">
-                                <div className="text-4xl">{project.image}</div>
-                                <div className="flex gap-2">
-                                    <span className={`px-3 py-1 rounded-full text-xs ${project.status === 'Live'
-                                            ? 'bg-green-500/20 text-green-300 border border-green-500/30'
-                                            : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                                        }`}>
-                                        {project.status}
-                                    </span>
-                                    {project.featured && (
-                                        <span className="px-3 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                                            Featured
+                        <div
+                            key={idx}
+                            className={`tilt-card stagger-child ${inView ? 'visible' : ''}`}
+                            style={{
+                                transitionDelay: `${0.15 + idx * 0.1}s`,
+                            }}
+                            onMouseMove={(e) => handleTilt(e, e.currentTarget)}
+                            onMouseLeave={(e) => handleTiltReset(e.currentTarget)}
+                        >
+                            <div className="tilt-card-inner" style={{
+                                background: 'var(--bg-card)',
+                                border: '1px solid var(--border)',
+                                padding: '32px',
+                                height: '100%',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                transition: 'border-color 0.3s',
+                            }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.borderColor = 'rgba(245, 166, 35, 0.2)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.borderColor = 'var(--border)';
+                                }}
+                            >
+                                {/* Header */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'flex-start',
+                                    marginBottom: '20px',
+                                }}>
+                                    <span style={{
+                                        fontSize: '0.65rem',
+                                        color: 'var(--text-dim)',
+                                        letterSpacing: '0.15em',
+                                        textTransform: 'uppercase',
+                                        fontFamily: "'DM Sans', sans-serif",
+                                    }}>{project.category}</span>
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                        <span style={{
+                                            fontSize: '0.65rem',
+                                            padding: '3px 10px',
+                                            color: project.status === 'Live' ? '#22c55e' : 'var(--accent)',
+                                            border: `1px solid ${project.status === 'Live' ? 'rgba(34,197,94,0.3)' : 'rgba(245,166,35,0.3)'}`,
+                                            letterSpacing: '0.1em',
+                                            textTransform: 'uppercase',
+                                        }}>{project.status}</span>
+                                    </div>
+                                </div>
+
+                                {/* Title */}
+                                <h3 style={{
+                                    fontFamily: "'Bebas Neue', sans-serif",
+                                    fontSize: '1.8rem',
+                                    color: 'var(--text)',
+                                    marginBottom: '12px',
+                                    lineHeight: 1.1,
+                                    letterSpacing: '0.02em',
+                                }}>
+                                    {project.title}
+                                </h3>
+
+                                {/* Description */}
+                                <p style={{
+                                    fontSize: '0.85rem',
+                                    color: 'var(--text-muted)',
+                                    lineHeight: 1.7,
+                                    marginBottom: '24px',
+                                    flex: 1,
+                                }}>
+                                    {project.description}
+                                </p>
+
+                                {/* Tech tags */}
+                                <div style={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: '6px',
+                                    marginBottom: '20px',
+                                }}>
+                                    {project.technologies.map((tech, i) => (
+                                        <span key={i} style={{
+                                            padding: '4px 10px',
+                                            fontSize: '0.7rem',
+                                            color: 'var(--text-dim)',
+                                            border: '1px solid rgba(255,255,255,0.04)',
+                                            background: 'rgba(255,255,255,0.02)',
+                                            letterSpacing: '0.05em',
+                                        }}>
+                                            {tech}
                                         </span>
-                                    )}
-                                </div>
-                            </div>
-
-                            <h3 className="text-xl font-bold mb-2 text-white group-hover:text-purple-300 transition-colors">
-                                {project.title}
-                            </h3>
-
-                            <p className="text-sm text-slate-400 mb-3">{project.description}</p>
-
-                            <div className="mb-4">
-                                <p className="text-xs font-semibold text-purple-300 mb-2">Key Features:</p>
-                                <ul className="text-xs text-slate-300 space-y-1">
-                                    {project.features.slice(0, 3).map((feature, i) => (
-                                        <li key={i} className="flex items-start gap-2">
-                                            <span className="text-purple-400 mt-0.5">•</span>
-                                            <span>{feature}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            <div className="flex flex-wrap gap-2 mb-4">
-                                {project.technologies.slice(0, 4).map((tech, i) => (
-                                    <span key={i} className="px-2 py-1 bg-white/5 rounded text-xs text-slate-300">
-                                        {tech}
-                                    </span>
-                                ))}
-                                {project.technologies.length > 4 && (
-                                    <span className="px-2 py-1 bg-white/5 rounded text-xs text-slate-400">
-                                        +{project.technologies.length - 4}
-                                    </span>
-                                )}
-                            </div>
-
-                            {project.stats && (
-                                <div className="flex gap-4 mb-4 text-xs text-slate-400">
-                                    {Object.entries(project.stats).map(([key, value]) => (
-                                        <div key={key}>
-                                            <span className="font-semibold text-purple-400">{value}</span> {key}
-                                        </div>
                                     ))}
                                 </div>
-                            )}
 
-                            <div className="flex gap-2">
-                                <button className="flex-1 py-2 px-4 bg-purple-500/20 border border-purple-500/30 rounded-lg text-sm hover:bg-purple-500/30 transition-all flex items-center justify-center gap-2 group">
-                                    <Github size={16} className="group-hover:rotate-12 transition-transform" />
-                                    Code
-                                </button>
-                                <button className="flex-1 py-2 px-4 bg-blue-500/20 border border-blue-500/30 rounded-lg text-sm hover:bg-blue-500/30 transition-all flex items-center justify-center gap-2 group">
-                                    <ExternalLink size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-                                    Demo
-                                </button>
+                                {/* Year + Links */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    borderTop: '1px solid var(--border)',
+                                    paddingTop: '16px',
+                                }}>
+                                    <span style={{
+                                        fontFamily: "'Bebas Neue', sans-serif",
+                                        fontSize: '1rem',
+                                        color: 'var(--text-dim)',
+                                    }}>{project.year}</span>
+                                    <div style={{ display: 'flex', gap: '16px' }}>
+                                        <button style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            color: 'var(--text-dim)',
+                                            cursor: 'none',
+                                            padding: '4px',
+                                            transition: 'color 0.3s',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            fontSize: '0.7rem',
+                                            letterSpacing: '0.1em',
+                                            textTransform: 'uppercase',
+                                            fontFamily: "'DM Sans', sans-serif",
+                                        }}
+                                            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent)'}
+                                            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                                            </svg>
+                                            Code
+                                        </button>
+                                        <button style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            color: 'var(--text-dim)',
+                                            cursor: 'none',
+                                            padding: '4px',
+                                            transition: 'color 0.3s',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            fontSize: '0.7rem',
+                                            letterSpacing: '0.1em',
+                                            textTransform: 'uppercase',
+                                            fontFamily: "'DM Sans', sans-serif",
+                                        }}
+                                            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent)'}
+                                            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
+                                            </svg>
+                                            Demo
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     ))}
                 </div>
             </div>
+
+            <style>{`
+                @media (max-width: 768px) {
+                    #projects .section > div:last-child {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </section>
     );
 };
